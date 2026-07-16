@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPS — Indoor Positioning System</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg0:#040b14;--bg1:#070f1e;--bg2:#0a1528;--bg3:#0f1d35;
+  --b1:#132a45;--b2:#1d3d5f;
+  --t1:#c0d8f0;--t2:#6890b0;--t3:#3a5878;
+  --cyan:#00d4ff;--green:#00ff9d;--orange:#ff6b35;--amber:#f7c731;--purple:#b08bfa;
+}
+body{font-family:'Rajdhani','Segoe UI',sans-serif;background:var(--bg0);color:var(--t1);min-height:100vh;padding:20px 24px;}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--b1);}
+.hdr-title{display:flex;align-items:center;gap:10px;font-family:'Share Tech Mono',monospace;font-size:17px;color:var(--cyan);letter-spacing:4px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 2s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.25;}}
+.hdr-right{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--t3);letter-spacing:2px;}
+
+.main{display:flex;gap:20px;align-items:flex-start;}
+.room-wrap{flex-shrink:0;}
+.room-box{background:var(--bg1);border:1px solid var(--b1);border-radius:10px;padding:12px;margin-bottom:10px;}
+.room-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--t3);letter-spacing:3px;margin-bottom:8px;}
+#svg{display:block;cursor:crosshair;}
+#svg.scanning,#svg.auto-mode{cursor:default;}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--t3);padding:0 4px;}
+.li{display:flex;align-items:center;gap:5px;}
+
+.panel{flex:1;display:flex;flex-direction:column;gap:12px;min-width:260px;max-width:310px;}
+.card{background:var(--bg1);border:1px solid var(--b1);border-radius:10px;padding:14px;}
+.card-lbl{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--t3);letter-spacing:3px;margin-bottom:12px;text-transform:uppercase;}
+
+.sig-row{margin-bottom:10px;}
+.sig-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+.sig-name{font-weight:700;}
+.sig-val{font-family:'Share Tech Mono',monospace;font-size:11px;}
+.bar-track{height:4px;background:var(--bg0);border-radius:2px;overflow:hidden;}
+.bar{height:100%;border-radius:2px;transition:width .4s ease;width:0%;}
+
+.pos-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.pos-box{background:var(--bg0);border:1px solid var(--b1);border-radius:6px;padding:8px 10px;}
+.pos-lbl{font-size:9px;color:var(--t3);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+.pos-val{font-family:'Share Tech Mono',monospace;font-size:13px;font-weight:700;}
+.err-row{display:flex;justify-content:space-between;align-items:center;background:var(--bg0);border:1px solid var(--b1);border-radius:6px;padding:6px 10px;}
+.err-lbl{font-size:11px;color:var(--t3);}
+.err-val{font-family:'Share Tech Mono',monospace;font-size:22px;font-weight:700;}
+
+.ctrl-grp{margin-bottom:12px;}
+.ctrl-ttl{font-size:11px;color:var(--t2);margin-bottom:6px;font-weight:600;}
+.btn-row{display:flex;gap:5px;}
+.btn{flex:1;padding:5px 0;background:transparent;border:1px solid var(--b2);border-radius:5px;color:var(--t3);cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:11px;transition:all .15s;}
+.btn:hover{border-color:var(--cyan);color:var(--t1);}
+.btn.on{background:rgba(0,212,255,.1);border-color:var(--cyan);color:var(--cyan);}
+.hmbtn{padding:4px 8px;background:transparent;border:1px solid var(--b2);border-radius:5px;color:var(--t3);cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:10px;transition:all .15s;}
+.hmbtn:hover{border-color:var(--cyan);color:var(--t1);}
+.hmbtn.on{background:rgba(0,212,255,.1);border-color:var(--cyan);color:var(--cyan);}
+.hmrow{display:flex;gap:4px;flex-wrap:wrap;}
+.demobtn{width:100%;padding:7px;background:transparent;border:1px solid var(--b2);border-radius:5px;color:var(--t3);cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:11px;transition:all .2s;letter-spacing:2px;}
+.demobtn:hover{border-color:var(--green);color:var(--green);}
+.demobtn.on{background:rgba(0,255,157,.08);border-color:var(--green);color:var(--green);}
+.status{margin-top:10px;padding:6px 10px;background:var(--bg0);border:1px solid var(--b1);border-radius:5px;text-align:center;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;transition:color .3s;}
+
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;}
+.stat{background:var(--bg0);border:1px solid var(--b1);border-radius:6px;padding:7px 9px;}
+.stat-l{font-size:9px;color:var(--t3);letter-spacing:1px;}
+.stat-v{font-family:'Share Tech Mono',monospace;font-size:13px;font-weight:700;color:var(--t1);margin-top:2px;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-title">
+    <span class="dot"></span>
+    IPS // INDOOR POSITIONING SYSTEM
+  </div>
+  <div class="hdr-right" id="fp-status">INITIALIZING...</div>
+</div>
+
+<div class="main">
+  <div class="room-wrap">
+    <div class="room-box">
+      <div class="room-sub">FLOOR PLAN  ·  CLICK ANYWHERE TO SCAN</div>
+      <svg id="svg"></svg>
+    </div>
+    <div class="legend">
+      <div class="li"><span style="width:9px;height:9px;border-radius:50%;background:var(--purple);display:inline-block"></span>Actual</div>
+      <div class="li"><span style="color:var(--green);font-size:14px;line-height:1">⊕</span>Predicted</div>
+      <div class="li" id="err-legend"><span style="width:18px;border-top:1.5px dashed #3a5878;display:inline-block"></span>Error</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="card">
+      <div class="card-lbl">📡 Signal Strength</div>
+      <div id="signals"></div>
+    </div>
+    <div class="card">
+      <div class="card-lbl">📍 Position</div>
+      <div class="pos-grid">
+        <div class="pos-box">
+          <div class="pos-lbl">Actual</div>
+          <div class="pos-val" style="color:var(--purple)" id="pos-a">—</div>
+        </div>
+        <div class="pos-box">
+          <div class="pos-lbl">Predicted</div>
+          <div class="pos-val" style="color:var(--green)" id="pos-p">—</div>
+        </div>
+      </div>
+      <div class="err-row">
+        <span class="err-lbl">Error distance</span>
+        <span class="err-val" style="color:var(--t3)" id="err-v">—</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-lbl">⚙ Controls</div>
+      <div class="ctrl-grp">
+        <div class="ctrl-ttl">K Neighbors</div>
+        <div class="btn-row" id="kbtns"></div>
+      </div>
+      <div class="ctrl-grp">
+        <div class="ctrl-ttl">Heatmap View</div>
+        <div class="hmrow" id="hmbtns"></div>
+      </div>
+      <button class="demobtn" id="demobtn" onclick="toggleAuto()">▶ AUTO DEMO</button>
+      <div class="status" style="color:var(--t3)" id="status">○ CLICK ROOM TO SCAN</div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+</div>
+
+<script>
+// ══ CONSTANTS ══
+const RW=10,RH=8,SC=55,PD=25,GS=0.5;
+const VW=RW*SC+PD*2, VH=RH*SC+PD*2;
+const NS='http://www.w3.org/2000/svg';
+
+const APS=[
+  {id:'AP1',label:'AP 1',x:0,  y:0,  c:'#ff6b35'},
+  {id:'AP2',label:'AP 2',x:RW, y:0,  c:'#00d4ff'},
+  {id:'AP3',label:'AP 3',x:0,  y:RH, c:'#00ff9d'},
+  {id:'AP4',label:'AP 4',x:RW, y:RH, c:'#f7c731'},
+];
+
+const RAMPS={
+  avg:['#060e06','#0d3515','#17602a','#1d9e75','#5dcaa5'],
+  AP1:['#1a0800','#5c1c0a','#a03018','#d85a30','#f0997b'],
+  AP2:['#030914','#0b2248','#155090','#378add','#85b7eb'],
+  AP3:['#031209','#0a3a25','#0f6045','#1d9e75','#5dcaa5'],
+  AP4:['#140c02','#4a2808','#84500e','#ba7517','#ef9f27'],
+};
+
+// ══ STATE ══
+let fpMap=[],dev=null,pred=null,rssi=APS.map(()=>null);
+let scanning=false,autoRun=false,k=3,hm='avg';
+let scanRef=false,autoTimer=null,scanAnimTimer=null;
+
+// ══ PHYSICS ══
+const simR=(rx,ry,ax,ay,n=1.5)=>
+  Math.max(-100,Math.min(-20,-40-20*Math.log10(Math.max(Math.hypot(rx-ax,ry-ay),.1))+(Math.random()-.5)*n*2));
+const rampC=(r,ramp)=>ramp[Math.min(ramp.length-1,Math.floor(Math.max(0,Math.min(1,(r+100)/80))*ramp.length))];
+const tv=(rx,ry)=>({x:rx*SC+PD,y:(RH-ry)*SC+PD});
+
+function buildMap(){
+  const out=[];
+  for(let x=0;x<=RW+.001;x+=GS)
+    for(let y=0;y<=RH+.001;y+=GS){
+      const fx=+x.toFixed(2),fy=+y.toFixed(2);
+      out.push({x:fx,y:fy,rssi:APS.map(ap=>{
+        let s=0;for(let i=0;i<10;i++)s+=simR(fx,fy,ap.x,ap.y,.4);return s/10;
+      })});
+    }
+  return out;
+}
+
+function knnPredict(map,q,k){
+  const r=[...map]
+    .map(p=>({...p,d:Math.sqrt(p.rssi.reduce((s,v,i)=>s+(v-q[i])**2,0))}))
+    .sort((a,b)=>a.d-b.d).slice(0,k);
+  const W=r.reduce((s,p)=>s+1/(p.d+1e-6),0);
+  return{
+    x:r.reduce((s,p)=>s+p.x/(p.d+1e-6),0)/W,
+    y:r.reduce((s,p)=>s+p.y/(p.d+1e-6),0)/W
+  };
+}
+
+// ══ SVG SETUP ══
+const svg=document.getElementById('svg');
+svg.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+svg.setAttribute('width',VW);svg.setAttribute('height',VH);
+const e=(t,a={})=>{const el=document.createElementNS(NS,t);Object.entries(a).forEach(([k,v])=>el.setAttribute(k,v));return el;};
+
+const defs=e('defs');
+const cp=e('clipPath',{id:'c'});cp.appendChild(e('rect',{x:PD,y:PD,width:RW*SC,height:RH*SC}));
+defs.appendChild(cp);svg.appendChild(defs);
+
+svg.appendChild(e('rect',{x:PD,y:PD,width:RW*SC,height:RH*SC,fill:'#060f1c'}));
+const hmG=e('g',{'clip-path':'url(#c)'});svg.appendChild(hmG);
+
+for(let i=0;i<=RW;i++){const{x}=tv(i,0);svg.appendChild(e('line',{x1:x,y1:PD,x2:x,y2:PD+RH*SC,stroke:'#0c2035','stroke-width':.5}));}
+for(let i=0;i<=RH;i++){const{y}=tv(0,i);svg.appendChild(e('line',{x1:PD,y1:y,x2:PD+RW*SC,y2:y,stroke:'#0c2035','stroke-width':.5}));}
+svg.appendChild(e('rect',{x:PD,y:PD,width:RW*SC,height:RH*SC,fill:'none',stroke:'#1a3050','stroke-width':1.5}));
+
+[0,2,4,6,8,10].forEach(n=>{const{x}=tv(n,0);const t=e('text',{x,y:PD+RH*SC+18,fill:'#283f58','font-size':13,'text-anchor':'middle'});t.textContent=n+'m';svg.appendChild(t);});
+[0,2,4,6,8].forEach(n=>{const{y}=tv(0,n);const t=e('text',{x:PD-7,y:y+4,fill:'#283f58','font-size':12,'text-anchor':'end'});t.textContent=n;svg.appendChild(t);});
+
+const lineG=e('g');svg.appendChild(lineG);
+const pulseG=e('g');svg.appendChild(pulseG);
+const errL=e('line',{'stroke-width':1.5,'stroke-dasharray':'5,3',opacity:.9,display:'none'});svg.appendChild(errL);
+
+APS.forEach(ap=>{
+  const{x,y}=tv(ap.x,ap.y);
+  const g=e('g');
+  g.appendChild(e('circle',{cx:x,cy:y,r:15,fill:ap.c,opacity:.08}));
+  g.appendChild(e('circle',{cx:x,cy:y,r:8,fill:ap.c,opacity:.22}));
+  g.appendChild(e('polygon',{points:`${x},${y-12} ${x-8},${y+7} ${x+8},${y+7}`,fill:ap.c}));
+  const lbl=e('text',{x,y:y+23,fill:ap.c,'font-size':12,'text-anchor':'middle','font-weight':700,'font-family':"'Share Tech Mono',monospace"});
+  lbl.textContent=ap.id;g.appendChild(lbl);svg.appendChild(g);
+});
+
+const predG=e('g');predG.setAttribute('display','none');
+const pL1=e('line',{stroke:'#00ff9d','stroke-width':2.5});
+const pL2=e('line',{stroke:'#00ff9d','stroke-width':2.5});
+const pC=e('circle',{r:11,fill:'none',stroke:'#00ff9d','stroke-width':1.5});
+predG.appendChild(pL1);predG.appendChild(pL2);predG.appendChild(pC);svg.appendChild(predG);
+
+const devG=e('g');devG.setAttribute('display','none');
+const dO=e('circle',{r:22,fill:'#b08bfa',opacity:.07});
+const dI=e('circle',{r:10,fill:'#b08bfa',opacity:.9});
+const dC=e('circle',{r:4,fill:'white'});
+const dA=e('circle',{r:10,fill:'none',stroke:'#b08bfa',opacity:0});
+[dO,dI,dC,dA].forEach(c=>devG.appendChild(c));svg.appendChild(devG);
+
+// ══ CELLS ══
+let cells=[];
+function buildCells(){
+  hmG.innerHTML='';cells=[];
+  fpMap.forEach(p=>{
+    const{x,y}=tv(p.x,p.y);
+    const r=e('rect',{x:x-GS*SC/2,y:y-GS*SC/2,width:GS*SC,height:GS*SC,opacity:.82});
+    hmG.appendChild(r);cells.push({el:r,rssi:p.rssi});
+  });
+  updateHeatmap();
+}
+
+function updateHeatmap(){
+  if(hm==='off'){hmG.setAttribute('display','none');return;}
+  hmG.removeAttribute('display');
+  const ramp=RAMPS[hm]||RAMPS.avg;
+  const apIdx=APS.findIndex(a=>a.id===hm);
+  cells.forEach(c=>{
+    const r=hm==='avg'?c.rssi.reduce((s,v)=>s+v,0)/c.rssi.length:c.rssi[apIdx];
+    c.el.setAttribute('fill',rampC(r,ramp));
+  });
+}
+
+// ══ RENDER ══
+function setDevPos(cx,cy){[dO,dI,dC,dA].forEach(c=>{c.setAttribute('cx',cx);c.setAttribute('cy',cy);});}
+function setPredPos(px,py){
+  pL1.setAttribute('x1',px-12);pL1.setAttribute('y1',py);pL1.setAttribute('x2',px+12);pL1.setAttribute('y2',py);
+  pL2.setAttribute('x1',px);pL2.setAttribute('y1',py-12);pL2.setAttribute('x2',px);pL2.setAttribute('y2',py+12);
+  pC.setAttribute('cx',px);pC.setAttribute('cy',py);
+}
+
+function renderAll(){
+  lineG.innerHTML='';
+  if(!dev){
+    devG.setAttribute('display','none');predG.setAttribute('display','none');errL.setAttribute('display','none');
+    document.getElementById('pos-a').textContent='—';
+    document.getElementById('pos-p').textContent='—';
+    document.getElementById('err-v').textContent='—';
+    document.getElementById('err-v').style.color='var(--t3)';
+    return;
+  }
+  const{x:dx,y:dy}=tv(dev.x,dev.y);
+  devG.removeAttribute('display');setDevPos(dx,dy);
+  document.getElementById('pos-a').textContent=`${dev.x.toFixed(2)}, ${dev.y.toFixed(2)}`;
+  document.getElementById('pos-p').textContent=pred?`${pred.x.toFixed(2)}, ${pred.y.toFixed(2)}`:scanning?'…':'—';
+
+  if(pred&&!scanning){
+    const{x:px,y:py}=tv(pred.x,pred.y);
+    predG.removeAttribute('display');setPredPos(px,py);
+    errL.removeAttribute('display');
+    errL.setAttribute('x1',dx);errL.setAttribute('y1',dy);errL.setAttribute('x2',px);errL.setAttribute('y2',py);
+    const err=Math.hypot(dev.x-pred.x,dev.y-pred.y);
+    const c=err<.5?'#00ff9d':err<1.2?'#f7c731':'#ff6b35';
+    errL.setAttribute('stroke',c);
+    document.getElementById('err-v').textContent=err.toFixed(3)+' m';
+    document.getElementById('err-v').style.color=c;
+    const el=document.querySelector('#err-legend span');if(el)el.style.borderTopColor=c;
+    const acc=document.getElementById('stat-acc');if(acc)acc.textContent=err<.5?'HIGH':err<1.2?'MED':'LOW';
+    APS.forEach((ap,i)=>{
+      const{x:ax,y:ay}=tv(ap.x,ap.y);
+      const str=rssi[i]!=null?Math.max(0,Math.min(1,(rssi[i]+100)/80)):0;
+      lineG.appendChild(e('line',{x1:dx,y1:dy,x2:ax,y2:ay,stroke:ap.c,'stroke-width':str*2.5+.5,opacity:.4,'stroke-dasharray':'5,4'}));
+    });
+  } else {
+    predG.setAttribute('display','none');errL.setAttribute('display','none');
+  }
+
+  APS.forEach((ap,i)=>{
+    const v=rssi[i],pct=v!=null?Math.max(0,Math.min(100,((v+100)/80)*100)):0;
+    const sv=document.getElementById('sv-'+ap.id);if(sv)sv.textContent=v!=null?v.toFixed(1)+' dBm':'— dBm';
+    const sb=document.getElementById('sb-'+ap.id);if(sb)sb.style.width=pct+'%';
+  });
+
+  const st=document.getElementById('status');
+  st.textContent=scanning?'◉ SCANNING...':autoRun?'◉ AUTO DEMO ACTIVE':dev?'◉ POSITION LOCKED':'○ CLICK TO SCAN';
+  st.style.color=scanning?'#f7c731':autoRun||dev?'#00ff9d':'var(--t3)';
+}
+
+// ══ ANIMATIONS ══
+function showPulse(cx,cy){
+  pulseG.innerHTML='';
+  const c=e('circle',{cx,cy,r:10,fill:'none',stroke:'#b08bfa','stroke-width':1.5,opacity:.9});
+  c.appendChild(e('animate',{attributeName:'r',from:10,to:80,dur:'.7s',fill:'freeze'}));
+  c.appendChild(e('animate',{attributeName:'opacity',from:.9,to:0,dur:'.7s',fill:'freeze'}));
+  pulseG.appendChild(c);
+  setTimeout(()=>pulseG.innerHTML='',800);
+}
+
+let animR=10,animGrow=true;
+function tickAnim(){
+  animGrow?animR+=2:animR-=2;
+  if(animR>27)animGrow=false;if(animR<10)animGrow=true;
+  dA.setAttribute('r',animR);
+  dA.setAttribute('opacity',1-(animR-10)/17*.85);
+}
+
+// ══ SCAN ══
+function doScan(rx,ry){
+  dev={x:rx,y:ry};pred=null;scanning=true;scanRef=true;
+  const{x,y}=tv(rx,ry);
+  showPulse(x,y);
+  dA.setAttribute('opacity',.8);
+  scanAnimTimer=setInterval(tickAnim,30);
+  renderAll();
+  setTimeout(()=>{
+    const q=APS.map(ap=>simR(rx,ry,ap.x,ap.y,2.5));
+    rssi=q;pred=knnPredict(fpMap,q,k);
+    scanning=false;scanRef=false;
+    clearInterval(scanAnimTimer);dA.setAttribute('opacity',0);
+    renderAll();
+  },650);
+}
+
+// ══ EVENTS ══
+svg.addEventListener('click',ev=>{
+  if(!fpMap.length||scanning||autoRun)return;
+  const r=svg.getBoundingClientRect();
+  const sx=(ev.clientX-r.left)*VW/r.width,sy=(ev.clientY-r.top)*VH/r.height;
+  const rx=(sx-PD)/SC,ry=RH-(sy-PD)/SC;
+  if(rx<0||rx>RW||ry<0||ry>RH)return;
+  doScan(rx,ry);
+});
+
+function setK(v){
+  k=v;
+  document.querySelectorAll('.kbtn').forEach(b=>b.classList.remove('on'));
+  const b=document.getElementById('kb-'+v);if(b)b.classList.add('on');
+  const sk=document.getElementById('stat-k');if(sk)sk.textContent=v;
+}
+
+function setHm(v){
+  hm=v;
+  document.querySelectorAll('.hmbtn').forEach(b=>b.classList.remove('on'));
+  const b=document.getElementById('hm-'+v);if(b)b.classList.add('on');
+  updateHeatmap();
+}
+
+function toggleAuto(){
+  autoRun=!autoRun;
+  const btn=document.getElementById('demobtn');
+  svg.className=autoRun?'auto-mode':'';
+  if(autoRun){
+    btn.textContent='⏹ STOP AUTO DEMO';btn.classList.add('on');
+    const go=()=>{if(!scanRef&&fpMap.length)doScan(Math.random()*RW,Math.random()*RH);};
+    go();autoTimer=setInterval(go,2300);
+  } else {
+    clearInterval(autoTimer);
+    btn.textContent='▶ AUTO DEMO';btn.classList.remove('on');
+    renderAll();
+  }
+}
+
+// ══ BUILD UI ══
+const sigEl=document.getElementById('signals');
+APS.forEach(ap=>{
+  sigEl.innerHTML+=`<div class="sig-row"><div class="sig-top"><span class="sig-name" style="color:${ap.c}">${ap.label}</span><span class="sig-val" id="sv-${ap.id}" style="color:${ap.c}">— dBm</span></div><div class="bar-track"><div class="bar" id="sb-${ap.id}" style="background:${ap.c}"></div></div></div>`;
+});
+
+const kEl=document.getElementById('kbtns');
+[1,3,5,7].forEach(v=>{
+  const b=document.createElement('button');
+  b.className='btn kbtn'+(v===k?' on':'');
+  b.id='kb-'+v;b.textContent='K='+v;b.onclick=()=>setK(v);
+  kEl.appendChild(b);
+});
+
+const hmEl=document.getElementById('hmbtns');
+[['avg','Avg'],...APS.map(a=>[a.id,a.label]),['off','Off']].forEach(([val,lbl])=>{
+  const b=document.createElement('button');
+  b.className='hmbtn'+(val===hm?' on':'');
+  b.id='hm-'+val;b.textContent=lbl;b.onclick=()=>setHm(val);
+  hmEl.appendChild(b);
+});
+
+const stEl=document.getElementById('stats');
+[['FP MAP','—','stat-fp'],['GRID',GS+'m',null],['K',k,'stat-k'],['ROOM',`${RW}×${RH}m`,null],['APs',APS.length,null],['ACCURACY','—','stat-acc']]
+.forEach(([l,v,id])=>{stEl.innerHTML+=`<div class="stat"><div class="stat-l">${l}</div><div class="stat-v"${id?` id="${id}"`:''} >${v}</div></div>`;});
+
+// ══ INIT ══
+setTimeout(()=>{
+  fpMap=buildMap();buildCells();
+  const fs=document.getElementById('fp-status');if(fs)fs.textContent=fpMap.length+' FINGERPRINTS LOADED';
+  const sf=document.getElementById('stat-fp');if(sf)sf.textContent=fpMap.length;
+},50);
+</script>
+</body>
+</html>
